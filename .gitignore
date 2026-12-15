@@ -1,0 +1,15 @@
+# Python temporary files 
+__pycache__
+*.py[cod] 
+*\$py.class 
+# PyTorch & Data 
+data/ 
+*.pt 
+*.pth 
+# Environments 
+env/ 
+venv/ 
+.venv/ 
+# VS Code & IDEs 
+.vscode/ 
+.idea/
