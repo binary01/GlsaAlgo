@@ -1,58 +1,77 @@
 # GLSA-H
 
-**GLSA-H** (Global-Local Structural Plasticity-Stability Alignment — Hybrid) is a PyTorch implementation of a **rehearsal-free, buffer-free** continual-learning framework designed to mitigate catastrophic forgetting.
+**GLSA-H** (Global-Local Structural Plasticity-Stability Alignment — Hybrid)
+is a PyTorch research implementation of a rehearsal-free continual-learning
+approach intended to mitigate catastrophic forgetting.
 
-## Experimental Results
+> **Research status:** This repository is under active methodological and
+> reproducibility review. Reported numbers are preliminary repository results,
+> not independently reproduced benchmarks. Please consult the experimental
+> protocol and report the exact commit, configuration, seed, and environment
+> when reproducing them.
 
-The experiment uses split CIFAR-10:
+## Current experiment
 
-- **Task 1:** Classes 0–4
-- **Task 2:** Classes 5–9
+The current `main.py` experiment uses split CIFAR-10:
 
-| Metric | Result |
-| :--- | ---: |
-| **Task 1 Initial Accuracy** | **95.48%** |
-| **Task 1 Final Accuracy** | **79.42%** |
-| **Task 2 Final Accuracy** | **88.02%** |
-| **Forgetting Rate (Task 1)** | **16.06%** |
-| **Average Task Accuracy** | **83.72%** |
+- Task 1: classes 0–4
+- Task 2: classes 5–9
+- Evaluation: task-specific output subsets are selected during evaluation.
+  This is **Task-Incremental Learning (Task-IL)** evaluation, not
+  Class-Incremental Learning (Class-IL).
 
-> Results should be reproduced with the same seed, environment, hardware, and hyperparameters.
+The repository currently lists the following preliminary results:
 
-## Key Features
+| Metric | Reported result |
+| --- | ---: |
+| Task 1 initial accuracy | 95.48% |
+| Task 1 final accuracy | 79.42% |
+| Task 2 final accuracy | 88.02% |
+| Task 1 forgetting | 16.06 percentage points |
+| Average final task accuracy | 83.72% |
 
-- **Rehearsal-free:** Uses no replay buffer or stored past-task samples.
-- **Dynamic conflict factor:** Measures gradient conflict using cosine similarity.
-- **Fisher-guided updates:** Uses diagonal Fisher information for stability-aware scaling.
-- **Momentum adaptation:** Stabilizes data-gradient updates across training steps.
-- **Numerical protection:** Uses jitter and update clipping to reduce instability.
+These values are retained for traceability but should not be treated as
+verified until the experiment is rerun with documented seeds and environment.
 
-## Project Structure
+## Method components in the current engine
+
+- Rehearsal-free sequential training (no replay buffer in the current script).
+- A diagonal Fisher estimate and Task-1 parameter anchor.
+- Momentum over Task-2 data gradients.
+- A cosine-similarity-derived conflict factor.
+- An adaptive mixing coefficient.
+- Epoch-decaying numerical jitter and clipped Fisher-preconditioned updates.
+
+The precise operations implemented by the reference engine are documented in
+[`docs/glsa_h_engine_specification.md`](docs/glsa_h_engine_specification.md).
+
+## Repository structure
 
 ```text
-glsa-h-continual-learning/
+.
 ├── config.yaml
 ├── main.py
 ├── requirements.txt
-├── README.md
 ├── models/
 │   ├── simple_cnn.py
 │   └── resnet.py
 ├── optimizers/
 │   └── glsa_h.py
-└── utils/
-    └── fisher.py
+├── utils/
+│   └── fisher.py
+└── docs/
+    └── glsa_h_engine_specification.md
 ```
 
-## Requirements
+## Requirements and installation
 
-- Python 3.9 or later
-- PyTorch 2.0 or later
-- torchvision 0.15 or later
+- Python 3.9+
+- PyTorch 2.0+
+- torchvision 0.15+
 - NumPy
 - PyYAML
 
-Install the dependencies:
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
@@ -60,55 +79,56 @@ pip install -r requirements.txt
 
 ## Configuration
 
-The main hyperparameters are stored in `config.yaml`:
+The current `config.yaml` keys are:
 
 ```yaml
 dataset: cifar10
 num_tasks: 2
-epochs_per_task: 5
+epochs_t1: 5
+epochs_t2: 5
 batch_size: 64
-lr: 0.0001
+lr_t1: 0.0001
+lr_t2: 0.0001
 
 glsa_h:
-  alpha_base: 0.618
-  alpha_min: 0.1
-  alpha_max: 0.95
-  w_cf: 2.0
+  alpha_init: 0.618
   beta_m: 0.9
   beta_eta: 0.00001
+  cf_weight: 2.0
   eps_min: 0.00001
   eps_max: 0.01
+  k_decay: 0.5
 ```
 
-## Run the Experiment
+## Run
 
-From the project root, run:
+From the repository root:
 
 ```bash
 python main.py
 ```
 
-The script performs the following steps:
+The first run downloads CIFAR-10 and the pretrained ResNet-18 weights used by
+`models/resnet.py`. The current model freezes the early ResNet feature layers
+and trains `layer4` and the classifier.
 
-1. Downloads and splits CIFAR-10 into two tasks.
-2. Trains Task 1.
-3. Computes diagonal Fisher information and stores anchor weights.
-4. Trains Task 2 with GLSA-H.
-5. Reports task accuracies and forgetting.
+## Reference implementation
 
-## Core Components
+`main.py` currently imports `GLSA_H_Engine` from
+`optimizers/glsa_h.py`. The separate `GLSA_H(Optimizer)` class in that file
+is not used by this experiment and is not the reference implementation for
+the current reported results.
 
-- `main.py`: Runs the continual-learning experiment.
-- `models/resnet.py`: Defines the pretrained ResNet18 model.
-- `optimizers/glsa_h.py`: Implements the GLSA-H engine.
-- `utils/fisher.py`: Estimates diagonal Fisher information using EMA.
+## Reproducibility and contributions
 
-## Output
+Before comparing results, record:
 
-The experiment reports:
+- Git commit and configuration;
+- random seeds (Python, NumPy, PyTorch and data-loader workers);
+- Python, PyTorch, torchvision and CUDA versions;
+- hardware and pretrained-weight source;
+- evaluation protocol (Task-IL or Class-IL);
+- all task-wise accuracies and forgetting metrics.
 
-- Training loss for each epoch
-- Task 1 initial and final accuracy
-- Task 2 final accuracy
-- Forgetting rate on Task 1
-- Average task accuracy
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) when available and open an issue
+for reproduction reports, methodological questions, or proposed experiments.
