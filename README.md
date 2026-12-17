@@ -75,6 +75,24 @@ use fewer entries in `seeds` or `algorithms` for a smoke test. The
 or validated hyperparameter; comparisons should use validation data if tuning
 it.
 
+## GLSA Studio prototype
+
+Run the first Streamlit prototype from the repository root:
+
+```bash
+pip install -r requirements.txt
+streamlit run glsa_studio.py
+```
+
+The prototype trains Task 1 (CIFAR-10 classes 0-4), then compares GLSA-H and
+fine-tuning on Task 2 (classes 5-9). It provides the fixed research
+configuration (`alpha_init=0.25`, `lr_t2=0.0005`, `cf_weight=0`), task-wise
+accuracy metrics, loss visualization, JSON experiment export, and GLSA-H
+checkpoint export.
+
+This is a research demo, not a validated production service. GPU acceleration
+is used automatically when available.
+
 ## Kaggle standalone runner
 
 [`kaggle_experiment.py`](kaggle_experiment.py) contains the model, GLSA-H
